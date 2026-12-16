@@ -1,0 +1,33 @@
+# documentation: https://lavinmq.com/documentation
+# slogan: LavinMQ is a fast and lightweight message broker that supports AMQP 0-9-1, MQTT, and streams.
+# category: messaging
+# tags: lavinmq, message broker, message queue, AMQP, MQTT, streams, messaging
+# logo: svgs/lavinmq.svg
+# port: 15672
+
+services:
+  lavinmq:
+    image: cloudamqp/lavinmq:2.12.1
+    environment:
+      - SERVICE_URL_LAVINMQ_15672
+      - LAVINMQ_DEFAULT_USER=${SERVICE_USER_LAVINMQ}
+      - LAVINMQ_PLAIN_PASSWORD=${SERVICE_PASSWORD_LAVINMQ}
+      - PORT=${PORT:-5672}
+    ports:
+      - ${PORT}:5672
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        LAVINMQ_DEFAULT_PASSWORD="$$(lavinmqctl hash_password "$$LAVINMQ_PLAIN_PASSWORD")"
+        export LAVINMQ_DEFAULT_PASSWORD
+        unset LAVINMQ_PLAIN_PASSWORD
+        exec lavinmq -b 0.0.0.0 --default-user-only-loopback=false
+    volumes:
+      - lavinmq-data:/var/lib/lavinmq
+    healthcheck:
+      test: ["CMD", "lavinmqctl", "status"]
+      interval: 5s
+      timeout: 20s
+      retries: 10
